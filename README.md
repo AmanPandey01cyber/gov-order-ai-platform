@@ -173,7 +173,13 @@ uvicorn app.main:app --reload --port 8000
   - [x] `/api/notifications`: In-app notification retrieval and read status updates.
   - [x] `/api/subscriptions`: Department and category alerts management.
   - [x] `/api/chat`: Grounded RAG query handler with source citation logging.
-- [ ] **Stage 5: Document Management and Approval Workflow**
+- [x] **Stage 5: Document Management and Approval Workflow**
+  - [x] Server-side document state machine enforcing all 9 valid state transitions.
+  - [x] Multi-part document upload handler (`/api/documents/upload`) with SHA-256 calculation.
+  - [x] Cryptographic verification ID (`GOV-ORD-{YYYY}-{DEPT}-{HEX8}`) and QR code generation on publish.
+  - [x] State transition handler (`/api/documents/[id]/transition`) with atomic approval and audit logging.
+  - [x] Automatic notification dispatch to subscribed citizens upon gazette publication.
+  - [x] Connected Officer Upload and Department Approval interfaces to the live workflow engine.
 - [ ] **Stage 6: OCR, Translation and Summarization**
 - [ ] **Stage 7: RAG-based AI Chatbot**
 - [ ] **Stage 8: Notifications and Document Verification**

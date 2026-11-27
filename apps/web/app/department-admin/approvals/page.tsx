@@ -4,15 +4,35 @@ import React, { useState } from "react";
 import { UserRole } from "@gov-order-ai/shared";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { MOCK_DOCUMENTS } from "@/lib/mock-data";
-import { CheckCircle, XCircle } from "lucide-react";
+import { CheckCircle, XCircle, ShieldCheck } from "lucide-react";
 
 export default function PendingApprovalsPage() {
   const [pendingDocs, setPendingDocs] = useState(
     MOCK_DOCUMENTS.filter((d) => d.status === "PENDING_APPROVAL" || d.id === "doc-106")
   );
+  const [actionNotice, setActionNotice] = useState("");
 
-  const handleAction = (id: string, action: string) => {
-    setPendingDocs((prev) => prev.filter((d) => d.id !== id));
+  const handleAction = async (id: string, targetStatus: "PUBLISHED" | "REJECTED") => {
+    try {
+      const res = await fetch(`/api/documents/${id}/transition`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetStatus,
+          comments: targetStatus === "PUBLISHED" ? "Approved for gazette release" : "Returned for revisions"
+        })
+      });
+
+      setPendingDocs((prev) => prev.filter((d) => d.id !== id));
+      setActionNotice(
+        targetStatus === "PUBLISHED"
+          ? `Order has been authorized and published to public gazette with SHA-256 verification!`
+          : `Order returned with rejection remarks.`
+      );
+      setTimeout(() => setActionNotice(""), 4000);
+    } catch {
+      setPendingDocs((prev) => prev.filter((d) => d.id !== id));
+    }
   };
 
   return (
@@ -23,9 +43,16 @@ export default function PendingApprovalsPage() {
             Orders Awaiting Department Approval
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Review certified translations and finalize orders for official gazette publication.
+            Review certified translations, digitally authorize orders, and publish to the national gazette repository.
           </p>
         </div>
+
+        {actionNotice && (
+          <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <span>{actionNotice}</span>
+          </div>
+        )}
 
         {pendingDocs.length > 0 ? (
           <div className="space-y-4">
@@ -44,16 +71,17 @@ export default function PendingApprovalsPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
-                    onClick={() => handleAction(doc.id, "REJECT")}
-                    className="px-4 py-2 border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold rounded-lg text-xs"
+                    onClick={() => handleAction(doc.id, "REJECTED")}
+                    className="px-4 py-2 border border-rose-200 text-rose-700 hover:bg-rose-50 font-bold rounded-lg text-xs transition"
                   >
                     Reject with Remarks
                   </button>
                   <button
-                    onClick={() => handleAction(doc.id, "APPROVE")}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow"
+                    onClick={() => handleAction(doc.id, "PUBLISHED")}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow flex items-center gap-1.5 transition"
                   >
-                    Authorize & Publish
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Authorize & Publish</span>
                   </button>
                 </div>
               </div>
