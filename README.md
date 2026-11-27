@@ -159,7 +159,20 @@ uvicorn app.main:app --reload --port 8000
   - [x] Account suspension enforcement and login security audit trails.
   - [x] Citizen registration (`/api/auth/register`) and password reset APIs.
   - [x] Live session integration in top navigation and profile menus.
-- [ ] **Stage 4: PostgreSQL Database and Backend APIs**
+- [x] **Stage 4: PostgreSQL Database and Backend APIs**
+  - [x] Standardized API response format (`apiSuccess`, `apiError`, `PaginationMeta`).
+  - [x] Server-side session verification helper (`requireAuth`, `getAuthenticatedUser`).
+  - [x] `/api/users`: Filtered user listing, details, status toggling, role editing.
+  - [x] `/api/departments`: Department directory, creation, jurisdictional management.
+  - [x] `/api/documents`: Full order listing, pagination, metadata creation, detail queries.
+  - [x] `/api/translations`: Tasks retrieval, content updates, certified review submission.
+  - [x] `/api/approvals`: Approval workflows, ministerial sign-offs, document status transitions.
+  - [x] `/api/verification`: SHA-256 hash and verification ID integrity verification.
+  - [x] `/api/search`: Multi-parameter full-text and department/language search engine.
+  - [x] `/api/analytics`: Central and departmental statistics and OCR telemetry.
+  - [x] `/api/notifications`: In-app notification retrieval and read status updates.
+  - [x] `/api/subscriptions`: Department and category alerts management.
+  - [x] `/api/chat`: Grounded RAG query handler with source citation logging.
 - [ ] **Stage 5: Document Management and Approval Workflow**
 - [ ] **Stage 6: OCR, Translation and Summarization**
 - [ ] **Stage 7: RAG-based AI Chatbot**
