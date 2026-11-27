@@ -1,0 +1,495 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  DEPARTMENT_ADMIN
+  OFFICER
+  TRANSLATOR
+  CITIZEN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING_REVIEW
+  TRANSLATION_PENDING
+  TRANSLATION_IN_PROGRESS
+  PENDING_APPROVAL
+  APPROVED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum TranslationStatus {
+  PENDING_AI
+  AI_GENERATED
+  IN_REVIEW
+  HUMAN_VERIFIED
+  REJECTED
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum ApprovalAction {
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+}
+
+enum JobType {
+  OCR
+  TRANSLATION
+  SUMMARIZATION
+  EMBEDDING
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id                 String               @id @default(uuid())
+  email              String               @unique
+  name               String
+  passwordHash       String
+  phone              String?
+  role               Role                 @default(CITIZEN)
+  status             UserStatus           @default(ACTIVE)
+  languagePreference String               @default("en")
+  avatarUrl          String?
+  emailVerified      DateTime?
+  departmentId       String?
+  department         Department?          @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  
+  departmentMemberships DepartmentMember[]
+  uploadedDocuments     Document[]           @relation("UploadedBy")
+  uploadedVersions      DocumentVersion[]    @relation("VersionUploadedBy")
+  assignedTasks         TranslationTask[]    @relation("AssignedTo")
+  createdTasks          TranslationTask[]    @relation("AssignedBy")
+  translationReviews    TranslationReview[]
+  approvals             Approval[]
+  notifications         Notification[]
+  notificationPref      NotificationPreference?
+  subscriptions         Subscription[]
+  savedDocuments        SavedDocument[]
+  auditLogs             AuditLog[]
+  chatSessions          ChatSession[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([email])
+  @@index([role])
+  @@index([departmentId])
+}
+
+model Department {
+  id           String             @id @default(uuid())
+  code         String             @unique
+  name         String
+  description  String?
+  logoUrl      String?
+  contactEmail String?
+  contactPhone String?
+  websiteUrl   String?
+  isActive     Boolean            @default(true)
+
+  users        User[]
+  members      DepartmentMember[]
+  documents    Document[]
+  subscriptions Subscription[]
+
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([code])
+  @@index([isActive])
+}
+
+model DepartmentMember {
+  id           String     @id @default(uuid())
+  userId       String
+  departmentId String
+  designation  String
+  isHead       Boolean    @default(false)
+
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  joinedAt     DateTime   @default(now())
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([userId, departmentId])
+  @@index([departmentId])
+}
+
+model DocumentCategory {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  code        String     @unique
+  description String?
+  icon        String?
+  documents   Document[]
+  subscriptions Subscription[]
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Document {
+  id             String          @id @default(uuid())
+  documentNumber String          @unique
+  title          String
+  description    String?
+  departmentId   String
+  categoryId     String
+  uploadedById   String
+  status         DocumentStatus  @default(DRAFT)
+  sourceLanguage String          @default("en")
+  effectiveDate  DateTime?
+  expiryDate     DateTime?
+  tags           String[]        @default([])
+  isPublic       Boolean         @default(false)
+  viewCount      Int             @default(0)
+  downloadCount  Int             @default(0)
+
+  department     Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  category       DocumentCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  uploadedBy     User            @relation("UploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  versions       DocumentVersion[]
+  approvals      Approval[]
+  savedByUsers   SavedDocument[]
+  verifications  VerificationRecord[]
+
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([documentNumber])
+  @@index([departmentId])
+  @@index([categoryId])
+  @@index([status])
+  @@index([isPublic])
+}
+
+model DocumentVersion {
+  id             String         @id @default(uuid())
+  documentId     String
+  versionNumber  Int            @default(1)
+  fileUrl        String
+  fileName       String
+  fileSize       Int
+  fileType       String
+  mimeType       String
+  sha256Hash     String
+  verificationId String         @unique
+  extractedText  String?        @db.Text
+  isCurrent      Boolean        @default(true)
+  uploadedById   String
+
+  document       Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  uploadedBy     User           @relation("VersionUploadedBy", fields: [uploadedById], references: [id])
+
+  translations   Translation[]
+  approvals      Approval[]
+  chunks         DocumentChunk[]
+  jobs           ProcessingJob[]
+  verifications  VerificationRecord[]
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([documentId, versionNumber])
+  @@index([sha256Hash])
+  @@index([verificationId])
+}
+
+model Translation {
+  id                String            @id @default(uuid())
+  documentVersionId String
+  language          String
+  title             String
+  content           String            @db.Text
+  summary           String?           @db.Text
+  status            TranslationStatus @default(PENDING_AI)
+  aiConfidence      Float?
+  isOfficial        Boolean           @default(false)
+
+  documentVersion   DocumentVersion   @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+  tasks             TranslationTask[]
+  reviews           TranslationReview[]
+
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([documentVersionId, language])
+  @@index([language])
+  @@index([status])
+}
+
+model TranslationTask {
+  id            String       @id @default(uuid())
+  translationId String
+  assignedToId  String
+  assignedById  String
+  status        TaskStatus   @default(PENDING)
+  dueDate       DateTime?
+  notes         String?      @db.Text
+
+  translation   Translation  @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  assignedTo    User         @relation("AssignedTo", fields: [assignedToId], references: [id])
+  assignedBy    User         @relation("AssignedBy", fields: [assignedById], references: [id])
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([assignedToId])
+  @@index([status])
+}
+
+model TranslationReview {
+  id              String         @id @default(uuid())
+  translationId   String
+  reviewerId      String
+  status          ApprovalAction
+  comments        String?        @db.Text
+  correctionsDiff String?        @db.Text
+
+  translation     Translation    @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  reviewer        User           @relation(fields: [reviewerId], references: [id])
+
+  createdAt       DateTime       @default(now())
+
+  @@index([translationId])
+  @@index([reviewerId])
+}
+
+model Approval {
+  id                String          @id @default(uuid())
+  documentId        String
+  documentVersionId String
+  officerId         String
+  status            ApprovalAction
+  comments          String?         @db.Text
+  digitalSignature  String?
+  approvedAt        DateTime?
+
+  document          Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentVersion   DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+  officer           User            @relation(fields: [officerId], references: [id])
+
+  createdAt         DateTime        @default(now())
+
+  @@index([documentId])
+  @@index([officerId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String   @db.Text
+  type      String   @default("INFO")
+  link      String?
+  isRead    Boolean  @default(false)
+  readAt    DateTime?
+  metadata  Json?
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+model NotificationPreference {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  emailNotifications   Boolean  @default(true)
+  inAppNotifications   Boolean  @default(true)
+  orderUpdates         Boolean  @default(true)
+  translationAlerts    Boolean  @default(true)
+  systemAnnouncements  Boolean  @default(true)
+
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model Subscription {
+  id           String            @id @default(uuid())
+  userId       String
+  departmentId String?
+  categoryId   String?
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department?       @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  category     DocumentCategory? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime          @default(now())
+
+  @@unique([userId, departmentId, categoryId])
+  @@index([userId])
+}
+
+model SavedDocument {
+  id         String   @id @default(uuid())
+  userId     String
+  documentId String
+  notes      String?
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, documentId])
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
+  @@index([createdAt])
+}
+
+model ChatSession {
+  id        String        @id @default(uuid())
+  userId    String?
+  title     String        @default("New Inquiry")
+  language  String        @default("en")
+
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages  ChatMessage[]
+
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([userId])
+}
+
+model ChatMessage {
+  id         String      @id @default(uuid())
+  sessionId  String
+  role       String      // USER, ASSISTANT, SYSTEM
+  content    String      @db.Text
+  sources    Json?       // References: documentId, documentNumber, page, chunkIndex, title
+  tokensUsed Int?
+  latencyMs  Int?
+
+  session    ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  createdAt  DateTime    @default(now())
+
+  @@index([sessionId])
+}
+
+model DocumentChunk {
+  id                String             @id @default(uuid())
+  documentVersionId String
+  chunkIndex        Int
+  pageNumber        Int?
+  content           String             @db.Text
+  tokenCount        Int?
+
+  documentVersion   DocumentVersion    @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+  embeddings        DocumentEmbedding[]
+
+  createdAt         DateTime           @default(now())
+
+  @@index([documentVersionId])
+  @@index([chunkIndex])
+}
+
+model DocumentEmbedding {
+  id              String        @id @default(uuid())
+  documentChunkId String
+  embeddingData   String        @db.Text // Serialized vector or raw floats representation compatible across engines
+  model           String        @default("text-embedding-3-small")
+
+  chunk           DocumentChunk @relation(fields: [documentChunkId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime      @default(now())
+
+  @@index([documentChunkId])
+}
+
+model VerificationRecord {
+  id                String          @id @default(uuid())
+  documentId        String
+  documentVersionId String
+  verificationId    String          @unique
+  sha256Hash        String
+  qrCodeUrl         String?         @db.Text
+  verificationCount Int             @default(0)
+  lastVerifiedAt    DateTime?
+
+  document          Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentVersion   DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+
+  createdAt         DateTime        @default(now())
+
+  @@index([verificationId])
+  @@index([sha256Hash])
+}
+
+model ProcessingJob {
+  id                String          @id @default(uuid())
+  jobType           JobType
+  documentVersionId String
+  status            JobStatus       @default(QUEUED)
+  progress          Int             @default(0) // 0 - 100%
+  errorMessage      String?         @db.Text
+  attempts          Int             @default(0)
+  startedAt         DateTime?
+  completedAt       DateTime?
+
+  documentVersion   DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Cascade)
+
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([status])
+  @@index([jobType])
+  @@index([documentVersionId])
+}

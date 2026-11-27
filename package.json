@@ -1,0 +1,33 @@
+{
+  "name": "gov-order-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gov-Order AI - AI-Powered Multilingual Government Order Publishing Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@gov-order-ai/web",
+    "build:web": "npm run build --workspace=@gov-order-ai/web",
+    "build:shared": "npm run build --workspace=@gov-order-ai/shared",
+    "lint:web": "npm run lint --workspace=@gov-order-ai/web",
+    "test:web": "npm run test --workspace=@gov-order-ai/web",
+    "prisma:generate": "npm run prisma:generate --workspace=@gov-order-ai/web",
+    "prisma:push": "npm run prisma:push --workspace=@gov-order-ai/web",
+    "prisma:seed": "npm run prisma:seed --workspace=@gov-order-ai/web"
+  },
+  "keywords": [
+    "government",
+    "multilingual",
+    "ocr",
+    "ai",
+    "rag",
+    "nextjs",
+    "fastapi",
+    "prisma",
+    "postgresql"
+  ],
+  "author": "GOV-ORDER AI Team",
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: gov-order-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: gov_order_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d gov_order_ai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for Background Task Queue & Caching
+  redis:
+    image: redis:7-alpine
+    container_name: gov-order-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Python FastAPI AI Microservice (OCR, Translation, RAG, Summaries)
+  ai-service:
+    build:
+      context: ../../apps/ai-service
+      dockerfile: Dockerfile
+    container_name: gov-order-ai-service
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgrespassword@postgres:5432/gov_order_ai
+      - REDIS_URL=redis://redis:6379
+      - AI_SERVICE_API_KEY=dev_ai_internal_secret_token_12345
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Next.js Full-Stack Web Application
+  web:
+    build:
+      context: ../../
+      dockerfile: apps/web/Dockerfile
+    container_name: gov-order-web
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgrespassword@postgres:5432/gov_order_ai
+      - NEXTAUTH_URL=http://localhost:3000
+      - NEXTAUTH_SECRET=gov-order-ai-development-super-secret-key-32chars-min
+      - AI_SERVICE_URL=http://ai-service:8000
+      - AI_SERVICE_API_KEY=dev_ai_internal_secret_token_12345
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - ai-service
+
+volumes:
+  postgres_data:
+  redis_data:
