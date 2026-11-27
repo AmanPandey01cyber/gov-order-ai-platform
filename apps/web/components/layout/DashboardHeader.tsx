@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Search, Bell, Globe, ChevronDown, Check, LogOut, Shield } from "lucide-react";
+import { useSession, signOut } from "next-auth/react";
+import { Search, Bell, ChevronDown, Shield, LogOut } from "lucide-react";
 import { UserRole } from "@gov-order-ai/shared";
 
 interface DashboardHeaderProps {
@@ -12,12 +13,17 @@ interface DashboardHeaderProps {
 }
 
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
-  userName = "Officer Sanjay Verma",
-  userRole = UserRole.SUPER_ADMIN,
-  departmentName = "Central Administration"
+  userName,
+  userRole,
+  departmentName
 }) => {
+  const { data: session } = useSession();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+
+  const displayName = session?.user?.name || userName || "Officer Sanjay Verma";
+  const displayRole = (session?.user?.role as UserRole) || userRole || UserRole.SUPER_ADMIN;
+  const displayDept = session?.user?.departmentName || departmentName || "Central Administration";
 
   return (
     <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-40">
@@ -77,18 +83,18 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           )}
         </div>
 
-        {/* User Profile Menu */}
+        {/* User Profile Menu with NextAuth Integration */}
         <div className="relative">
           <button
             onClick={() => setShowProfile(!showProfile)}
             className="flex items-center space-x-3 p-1.5 rounded-lg hover:bg-slate-50 transition"
           >
             <div className="w-8 h-8 rounded-full bg-gov-navy text-white flex items-center justify-center font-bold text-xs ring-2 ring-slate-100">
-              {userName.charAt(0)}
+              {displayName.charAt(0)}
             </div>
             <div className="hidden sm:block text-left">
-              <div className="text-xs font-bold text-slate-800 leading-tight">{userName}</div>
-              <div className="text-[10px] text-slate-500 font-medium">{departmentName}</div>
+              <div className="text-xs font-bold text-slate-800 leading-tight">{displayName}</div>
+              <div className="text-[10px] text-slate-500 font-medium">{displayDept}</div>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
           </button>
@@ -96,8 +102,8 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           {showProfile && (
             <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50">
               <div className="px-4 py-2 border-b border-slate-100">
-                <p className="text-xs font-bold text-slate-800">{userName}</p>
-                <p className="text-[11px] text-slate-500">{userRole}</p>
+                <p className="text-xs font-bold text-slate-800">{displayName}</p>
+                <p className="text-[11px] text-slate-500">{displayRole}</p>
               </div>
               <Link
                 href="/citizen/profile"
@@ -105,12 +111,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               >
                 Account Settings
               </Link>
-              <Link
-                href="/login"
-                className="block px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 font-medium transition"
+              <button
+                onClick={() => signOut({ callbackUrl: "/login" })}
+                className="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 font-medium transition flex items-center gap-1.5"
               >
-                Sign Out
-              </Link>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
             </div>
           )}
         </div>

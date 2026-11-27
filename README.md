@@ -152,7 +152,13 @@ uvicorn app.main:app --reload --port 8000
   - [x] All 5 Language Translator Bureau pages (including side-by-side Translation Editor) built & verified.
   - [x] All 6 Citizen Portal pages built & verified.
   - [x] Production Next.js build passed with 100% static & dynamic page validation.
-- [ ] **Stage 3: Authentication and Role-Based Dashboards**
+- [x] **Stage 3: Authentication and Role-Based Dashboards**
+  - [x] NextAuth / Auth.js credentials provider with bcrypt password hashing.
+  - [x] 5-tier role-based access control (Super Admin, Dept Admin, Officer, Translator, Citizen).
+  - [x] Server-side RBAC middleware (`middleware.ts`) enforcing authenticated route guards.
+  - [x] Account suspension enforcement and login security audit trails.
+  - [x] Citizen registration (`/api/auth/register`) and password reset APIs.
+  - [x] Live session integration in top navigation and profile menus.
 - [ ] **Stage 4: PostgreSQL Database and Backend APIs**
 - [ ] **Stage 5: Document Management and Approval Workflow**
 - [ ] **Stage 6: OCR, Translation and Summarization**

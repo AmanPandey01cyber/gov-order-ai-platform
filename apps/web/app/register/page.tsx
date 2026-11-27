@@ -3,9 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
-import { User, Mail, Lock, Phone, Globe, ArrowRight, ShieldCheck } from "lucide-react";
+import { User, Mail, Lock, Phone, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { UserRole, SupportedLanguage } from "@gov-order-ai/shared";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -13,15 +15,53 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [language, setLanguage] = useState("en");
+  const [language, setLanguage] = useState<SupportedLanguage>(SupportedLanguage.ENGLISH);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
-      router.push("/citizen/dashboard");
-    }, 600);
+    setErrorMessage("");
+
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+          phone: phone.trim() || undefined,
+          role: UserRole.CITIZEN,
+          languagePreference: language
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || "Registration failed. Please check your information.");
+        setLoading(false);
+        return;
+      }
+
+      // Automatically sign in the new citizen
+      const loginRes = await signIn("credentials", {
+        redirect: false,
+        email: email.trim(),
+        password: password
+      });
+
+      if (loginRes?.ok) {
+        router.push("/citizen/dashboard");
+      } else {
+        router.push("/login");
+      }
+    } catch (err: any) {
+      setErrorMessage("An unexpected network error occurred.");
+      setLoading(false);
+    }
   };
 
   return (
@@ -41,6 +81,13 @@ export default function RegisterPage() {
               Subscribe to department notifications, save orders, and personalize your language
             </p>
           </div>
+
+          {errorMessage && (
+            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
             <div>
@@ -93,17 +140,17 @@ export default function RegisterPage() {
                 <select
                   aria-label="Preferred Language"
                   value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
+                  onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none font-medium"
                 >
-                  <option value="en">English</option>
-                  <option value="hi">हिन्दी (Hindi)</option>
-                  <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
-                  <option value="bn">বাংলা (Bengali)</option>
-                  <option value="ta">தமிழ் (Tamil)</option>
-                  <option value="te">తెలుగు (Telugu)</option>
-                  <option value="mr">मराठी (Marathi)</option>
-                  <option value="gu">ગુજરાતી (Gujarati)</option>
+                  <option value={SupportedLanguage.ENGLISH}>English</option>
+                  <option value={SupportedLanguage.HINDI}>हिन्दी (Hindi)</option>
+                  <option value={SupportedLanguage.PUNJABI}>ਪੰਜਾਬੀ (Punjabi)</option>
+                  <option value={SupportedLanguage.BENGALI}>বাংলা (Bengali)</option>
+                  <option value={SupportedLanguage.TAMIL}>தமிழ் (Tamil)</option>
+                  <option value={SupportedLanguage.TELUGU}>తెలుగు (Telugu)</option>
+                  <option value={SupportedLanguage.MARATHI}>मराठी (Marathi)</option>
+                  <option value={SupportedLanguage.GUJARATI}>ગુજરાતી (Gujarati)</option>
                 </select>
               </div>
             </div>
@@ -129,7 +176,7 @@ export default function RegisterPage() {
               disabled={loading}
               className="w-full py-2.5 bg-gov-saffron hover:bg-gov-saffron-600 text-white font-bold text-xs uppercase tracking-wider rounded-lg transition shadow disabled:opacity-50 flex items-center justify-center gap-1.5 mt-2"
             >
-              <span>{loading ? "Registering..." : "Create Citizen Account"}</span>
+              <span>{loading ? "Registering Account..." : "Create Citizen Account"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
