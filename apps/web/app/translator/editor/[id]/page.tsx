@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { UserRole } from "@gov-order-ai/shared";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { Save, CheckCircle, ShieldCheck, ArrowLeft, RefreshCw, AlertCircle } from "lucide-react";
+import { Save, CheckCircle, ShieldCheck, ArrowLeft, RefreshCw, Sparkles, AlertCircle } from "lucide-react";
 
 export default function TranslationEditorPage({ params }: { params: { id: string } }) {
   const [originalText] = useState(
@@ -25,8 +25,36 @@ export default function TranslationEditorPage({ params }: { params: { id: string
     `3. ਇਹਨਾਂ ਨਿਰਦੇਸ਼ਾਂ ਦੀ ਪਾਲਣਾ ਲਾਜ਼ਮੀ ਹੈ ਅਤੇ ਇਹ 1 ਦਸੰਬਰ 2026 ਤੋਂ ਲਾਗੂ ਹੋਵੇਗੀ।`
   );
 
+  const [confidence, setConfidence] = useState(94.2);
+  const [generating, setGenerating] = useState(false);
   const [saved, setSaved] = useState(false);
   const [certified, setCertified] = useState(false);
+
+  const handleRegenerate = async () => {
+    setGenerating(true);
+    try {
+      const res = await fetch("/api/ai/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: originalText,
+          sourceLanguage: "en",
+          targetLanguage: "pa",
+          title: "National Framework for Ethical AI Deployment"
+        })
+      });
+
+      const data = await res.json();
+      if (data.success && data.data?.translated_text) {
+        setTranslatedText(data.data.translated_text);
+        setConfidence(Math.round(data.data.confidence_score * 100));
+      }
+    } catch {
+      // Keep existing text on error
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   const handleSave = () => {
     setSaved(true);
@@ -57,12 +85,22 @@ export default function TranslationEditorPage({ params }: { params: { id: string
 
           <div className="flex items-center gap-2">
             <button
+              onClick={handleRegenerate}
+              disabled={generating}
+              className="px-3 py-2 bg-purple-50 text-purple-800 border border-purple-200 rounded-lg text-xs font-bold hover:bg-purple-100 flex items-center gap-1.5 transition disabled:opacity-50"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+              <span>{generating ? "Translating with AI..." : "Re-translate with AI"}</span>
+            </button>
+
+            <button
               onClick={handleSave}
               className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saved ? "Saved Draft!" : "Save Draft"}</span>
             </button>
+
             <button
               onClick={handleCertify}
               disabled={certified}
@@ -108,7 +146,7 @@ export default function TranslationEditorPage({ params }: { params: { id: string
                 Certified Translation (ਪੰਜਾਬੀ - Punjabi)
               </span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                AI Confidence: 94.2%
+                AI Confidence: {confidence}%
               </span>
             </div>
             <textarea

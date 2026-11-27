@@ -180,7 +180,14 @@ uvicorn app.main:app --reload --port 8000
   - [x] State transition handler (`/api/documents/[id]/transition`) with atomic approval and audit logging.
   - [x] Automatic notification dispatch to subscribed citizens upon gazette publication.
   - [x] Connected Officer Upload and Department Approval interfaces to the live workflow engine.
-- [ ] **Stage 6: OCR, Translation and Summarization**
+- [x] **Stage 6: OCR, Translation and Summarization**
+  - [x] Python FastAPI OCR pipeline extracting clean text, page splits, and metadata from PDFs & scanned documents.
+  - [x] Next.js AI bridge service (`AIServiceClient`) with resilient failover heuristics.
+  - [x] Translation pipeline supporting 8 Indian languages (Hindi, Punjabi, Bengali, Tamil, Telugu, Marathi, Gujarati, English) preserving statutory and legal nomenclature.
+  - [x] AI summarizer extracting executive briefs, key points, gazette dates, compliance deadlines, and citizen eligibility criteria.
+  - [x] Side-by-side Translator Bureau Editor with live "Re-translate with AI" integration, side-by-side diff review, and certified human-in-the-loop sign-off.
+  - [x] API route handlers: `/api/ai/ocr`, `/api/ai/translate`, `/api/ai/summarize`.
+  - [x] 100% test pass on Python AI test suite and Next.js production build.
 - [ ] **Stage 7: RAG-based AI Chatbot**
 - [ ] **Stage 8: Notifications and Document Verification**
 - [ ] **Stage 9: Analytics, Testing, Security and Optimization**
