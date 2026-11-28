@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "projects": [
+    {
+      "name": "gov-order-web",
+      "directory": "apps/web"
+    }
+  ]
+}
