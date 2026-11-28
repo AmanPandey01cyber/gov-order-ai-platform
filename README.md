@@ -188,7 +188,16 @@ uvicorn app.main:app --reload --port 8000
   - [x] Side-by-side Translator Bureau Editor with live "Re-translate with AI" integration, side-by-side diff review, and certified human-in-the-loop sign-off.
   - [x] API route handlers: `/api/ai/ocr`, `/api/ai/translate`, `/api/ai/summarize`.
   - [x] 100% test pass on Python AI test suite and Next.js production build.
-- [ ] **Stage 7: RAG-based AI Chatbot**
+- [x] **Stage 7: RAG-based AI Chatbot**
+  - [x] Multi-document gazette knowledge base with keyword-relevance scoring in `RAGChatbotEngine`.
+  - [x] Multilingual RAG responses in Hindi and Punjabi with localized gazette boilerplate.
+  - [x] 768-dimension deterministic embeddings generator for pgvector semantic search.
+  - [x] Next.js `AIServiceClient.askChatbot()` bridge calling FastAPI `/api/v1/chatbot/query`.
+  - [x] `/api/chat` route handler with live database session and message persistence.
+  - [x] AI Assistant page (`/assistant`) with real `/api/chat` integration, 8-language selector, voice input (Web Speech API), auto-scroll, and follow-up prompt suggestions.
+  - [x] Citizen Chat History page linking to resumable assistant sessions.
+  - [x] 8 Python tests passing (including chatbot scholarship query and Hindi multilingual RAG).
+  - [x] 100% Next.js production build (68/68 pages).
 - [ ] **Stage 8: Notifications and Document Verification**
 - [ ] **Stage 9: Analytics, Testing, Security and Optimization**
 - [ ] **Stage 10: GitHub Integration and Vercel Deployment**

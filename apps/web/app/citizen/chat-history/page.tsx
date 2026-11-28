@@ -69,7 +69,7 @@ export default function ChatHistoryPage() {
                 </div>
               </div>
               <Link
-                href="/assistant"
+                href={`/assistant?q=${encodeURIComponent(s.topic)}`}
                 className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1"
               >
                 <span>Resume</span>
