@@ -37,6 +37,7 @@ jobs:
           NEXTAUTH_SECRET: test-secret-at-least-32-chars-long-1234
           NEXTAUTH_URL: http://localhost:3000
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test?schema=public
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/test?schema=public
 
   validate-ai-service:
     runs-on: ubuntu-latest

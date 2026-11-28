@@ -46,7 +46,7 @@ services:
       PORT: 8000
       ENVIRONMENT: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-gov_order_ai}?schema=public
-      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-dev_ai_internal_secret_token_12345}
+      SECRET_KEY: ${AI_SERVICE_API_KEY:-dev_ai_internal_secret_token_12345}
     ports:
       - "8000:8000"
     depends_on:

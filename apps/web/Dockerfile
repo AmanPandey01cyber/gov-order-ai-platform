@@ -16,6 +16,12 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
+# Build-time placeholders satisfy Prisma and Next.js; the runtime container must receive real values.
+ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/gov_order_ai?schema=public" \
+    DIRECT_URL="postgresql://postgres:postgres@localhost:5432/gov_order_ai?schema=public" \
+    NEXTAUTH_SECRET="build-only-secret-not-for-runtime" \
+    NEXTAUTH_URL="http://localhost:3000"
+
 # Generate Prisma Client & Build shared package
 RUN npm run prisma:generate
 RUN npm run build:shared

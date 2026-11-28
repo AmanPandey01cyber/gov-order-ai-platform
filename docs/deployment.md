@@ -30,63 +30,87 @@ This document details the multi-cloud production deployment procedure for **GOV-
 
 ---
 
-## 2. Option A: Vercel + Cloud Container (Recommended)
+## 2. Full-Stack Cloud Deployment (Recommended)
 
-### Step 1: Deploy Web Frontend to Vercel
-1. Import repository into [Vercel](https://vercel.com).
-2. Configure **Root Directory** as repository root.
-3. The included `vercel.json` automatically configures:
-   - Build Command: `npm run build:shared && npm run build:web`
-   - Output Directory: `apps/web/.next`
-   - Region: `bom1` (Mumbai, India) or `sin1` (Singapore)
-4. Add Environment Variables:
+GitHub stores the source code; it does not run this dynamic application. Deploy the Next.js app to Vercel, the FastAPI service to a Docker-capable host, and use managed PostgreSQL with `pgvector`.
+
+### Step 1: Create the database
+
+Create a PostgreSQL 16 database. Keep both connection strings:
+
+- `DATABASE_URL`: application/runtime connection string.
+- `DIRECT_URL`: direct (non-pooled) database connection string used by Prisma.
+
+The current Prisma schema stores embeddings as text; a `pgvector` extension is not required for this deployment.
+
+Apply the Prisma schema once from the repository root with these variables configured in your local shell:
+
+```bash
+npm run prisma:push
+```
+
+Only run `npm run prisma:seed` for a demo environment. The seed accounts and passwords in the README are public defaults and must not be used in production.
+
+### Step 2: Deploy the AI service
+
+Deploy `apps/ai-service` as a Docker service on Railway, Render, Cloud Run, or another container host. Set its build context to `apps/ai-service`; the included Dockerfile listens on the host-provided `PORT` (default `8000`). Configure:
+
+- `SECRET_KEY`: a long, random private API key.
+- `GEMINI_API_KEY` and/or `OPENAI_API_KEY` if using those providers.
+
+Keep the health-check path as `/api/v1/health`. The health route is public; OCR, translation, summarization, chatbot, and embedding endpoints require the `x-api-key` header.
+
+Generate a key locally with Node.js:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Use the same generated value for the AI service's `SECRET_KEY` and the web app's `AI_SERVICE_API_KEY`.
+
+### Step 3: Deploy the web app to Vercel
+
+1. Import the existing GitHub repository, [`AmanPandey01cyber/gov-order-ai`](https://github.com/AmanPandey01cyber/gov-order-ai), into [Vercel](https://vercel.com).
+2. Set the project root to the repository root and select the Next.js framework preset. The root `vercel.json` contains the monorepo build and output settings.
+3. Add these environment variables for Production (and Preview if previews should work):
+
    ```env
    NODE_ENV=production
-   DATABASE_URL=postgresql://user:password@host:5432/gov_order_ai?sslmode=require
-   NEXTAUTH_URL=https://gov-order.yourdomain.gov.in
-   NEXTAUTH_SECRET=YOUR_32_CHAR_SECRET_STRING_RANDOM_KEY
-   AI_SERVICE_URL=https://ai-service.yourdomain.gov.in
-   AI_SERVICE_API_KEY=YOUR_SECURE_INTERNAL_MICROSERVICE_KEY
+   DATABASE_URL=<managed PostgreSQL runtime connection string>
+   DIRECT_URL=<managed PostgreSQL direct connection string>
+   NEXTAUTH_URL=https://<your-vercel-domain>
+   NEXTAUTH_SECRET=<different long random secret>
+   AI_SERVICE_URL=https://<your-ai-service-domain>
+   AI_SERVICE_API_KEY=<same value as the AI service SECRET_KEY>
    ```
 
-### Step 2: Deploy Python FastAPI AI Microservice (GCP Cloud Run / AWS ECS / Railway)
-1. Build container image:
-   ```bash
-   docker build -t gov-order-ai-service:latest -f apps/ai-service/Dockerfile apps/ai-service
-   ```
-2. Run container with environment configuration:
-   ```bash
-   docker run -d -p 8000:8000 \
-     -e PORT=8000 \
-     -e ENVIRONMENT=production \
-     -e AI_SERVICE_API_KEY=YOUR_SECURE_INTERNAL_MICROSERVICE_KEY \
-     gov-order-ai-service:latest
-   ```
-3. Set up HTTPS routing and healthcheck target: `/api/v1/health`.
+4. Deploy. Vercel will build the shared workspace and Next.js app; subsequent pushes to `main` deploy automatically through the GitHub integration.
+5. After deployment, verify sign-in, a database-backed page, and one AI endpoint. Keep database and service secrets out of GitHub and the browser.
+
+GitHub Pages is not suitable for this project: it cannot run Next.js route handlers, authentication, Prisma, or the Python API. The old Pages workflow has been removed to avoid trying to publish a non-static build.
 
 ---
 
-## 3. Option B: Complete On-Premise Docker Compose
+## 3. Complete On-Premise Docker Compose
 
 For private governmental cloud hosting (NIC / National Data Centre / MeghRaj):
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/gov-order-ai/gov-order-ai.git
+git clone https://github.com/AmanPandey01cyber/gov-order-ai.git
 cd gov-order-ai
 
-# 2. Configure production credentials
+# 2. Configure credentials (replace all development defaults)
 cp .env.example .env
 nano .env
 
-# 3. Start full stack (Postgres + Redis + FastAPI + Next.js)
+# 3. Start full stack
 docker compose up -d --build
 
-# 4. Run database migrations & seeding
+# 4. Apply the database schema
 docker compose exec web npm run prisma:push
-docker compose exec web npm run prisma:seed
 
-# 5. Verify system status
+# 5. Verify service status
 docker compose ps
 curl http://localhost:8000/api/v1/health
 curl http://localhost:3000/api/analytics
