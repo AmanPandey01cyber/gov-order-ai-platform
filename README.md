@@ -198,6 +198,13 @@ uvicorn app.main:app --reload --port 8000
   - [x] Citizen Chat History page linking to resumable assistant sessions.
   - [x] 8 Python tests passing (including chatbot scholarship query and Hindi multilingual RAG).
   - [x] 100% Next.js production build (68/68 pages).
-- [ ] **Stage 8: Notifications and Document Verification**
+- [x] **Stage 8: Notifications and Document Verification**
+  - [x] Automated notification dispatch pipeline on gazette publication (`document-workflow.ts`).
+  - [x] In-app notification management with unread filtering, count queries, and single/all mark-as-read endpoints (`/api/notifications`).
+  - [x] Live Citizen Notification Center (`/citizen/notifications`) with real-time UI, time-ago formatting, and category badges.
+  - [x] Public Gazette Alerts page (`/notifications`) with live department filtering.
+  - [x] Client-side SHA-256 PDF hashing via Web Crypto API with drag-and-drop file upload.
+  - [x] Document Verification portal (`/verify`) with real-time hash comparison, verification ID lookup, and authentic/altered status flags.
+  - [x] Next.js production build 100% verified (68/68 pages) and Python test suite 8/8 passing.
 - [ ] **Stage 9: Analytics, Testing, Security and Optimization**
 - [ ] **Stage 10: GitHub Integration and Vercel Deployment**
